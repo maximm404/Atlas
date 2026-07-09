@@ -57,8 +57,27 @@ export default function LessonPage({
     setAnswers((prev) => ({ ...prev, [questionId]: optionIndex }));
   };
 
-  const handleSubmit = () => {
+  const [xpEarned, setXpEarned] = useState(0);
+
+  const handleSubmit = async () => {
     setSubmitted(true);
+
+    // Save progress
+    try {
+      const res = await fetch("/api/progress", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          lesson_id: lesson.id,
+          score: questions.filter((q) => answers[q.id] === q.correct_index).length,
+          max_score: questions.length,
+        }),
+      });
+      const data = await res.json();
+      if (data.xp_earned) setXpEarned(data.xp_earned);
+    } catch {
+      // Not logged in or error — ignore
+    }
   };
 
   const score = questions.filter((q) => answers[q.id] === q.correct_index).length;
@@ -224,6 +243,9 @@ export default function LessonPage({
                     ? "Отлично! Всё верно."
                     : `Правильных ответов: ${score} из ${questions.length}`}
                 </p>
+                {xpEarned > 0 && (
+                  <p className="text-atlas-warm font-medium">+{xpEarned} XP</p>
+                )}
                 <Link
                   href={`/courses/${params.slug}`}
                   className="inline-block px-6 py-3 bg-atlas-card border border-atlas-border rounded-xl hover:border-atlas-muted transition"

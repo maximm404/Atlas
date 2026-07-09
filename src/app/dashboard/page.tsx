@@ -1,29 +1,17 @@
+import { redirect } from "next/navigation";
 import Link from "next/link";
+import Header from "@/components/layout/Header";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { getUserLevel, getNextLevel } from "@/lib/constants";
 
 export default async function DashboardPage() {
   const supabase = await createServerSupabase();
   const { data: { user } } = await supabase.auth.getUser();
 
-  // If not logged in, show a prompt
   if (!user) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center px-6 text-center">
-        <h1 className="text-3xl font-bold mb-4">Войди, чтобы продолжить</h1>
-        <p className="text-atlas-muted mb-8">
-          Авторизация пока в разработке. Начни с просмотра курсов.
-        </p>
-        <Link
-          href="/courses"
-          className="px-6 py-3 bg-atlas-accent text-atlas-bg rounded-lg font-medium hover:bg-atlas-warm transition"
-        >
-          Смотреть курсы
-        </Link>
-      </div>
-    );
+    redirect("/login");
   }
 
-  // Fetch profile + progress
   const { data: profile } = await supabase
     .from("profiles")
     .select("*")
@@ -35,43 +23,75 @@ export default async function DashboardPage() {
     .select("*")
     .order("sort_order");
 
+  const { data: progress } = await supabase
+    .from("user_progress")
+    .select("lesson_id, xp_earned")
+    .eq("user_id", user.id);
+
+  const completedLessonIds = new Set(progress?.map((p) => p.lesson_id) || []);
+  const level = getUserLevel(profile?.total_xp || 0);
+  const nextLevel = getNextLevel(profile?.total_xp || 0);
+
   return (
     <div className="min-h-screen">
-      <nav className="flex items-center justify-between px-6 py-4 border-b border-atlas-border">
-        <Link href="/" className="text-lg font-semibold tracking-widest">ATLAS</Link>
-        <div className="flex items-center gap-4">
-          <span className="text-sm text-atlas-muted">{profile?.display_name}</span>
-          <div className="w-8 h-8 rounded-full bg-atlas-warm/30 flex items-center justify-center text-sm font-medium">
-            {profile?.display_name?.[0]?.toUpperCase() || "?"}
-          </div>
-        </div>
-      </nav>
+      <Header />
 
       <div className="max-w-3xl mx-auto px-6 py-12">
-        {/* Stats row */}
+        <h1 className="text-2xl font-bold mb-8">
+          Привет, {profile?.display_name || user.email?.split("@")[0]} 👋
+        </h1>
+
+        {/* Stats */}
         <div className="grid grid-cols-3 gap-4 mb-10">
-          {[
-            [profile?.total_xp || 0, "XP"],
-            [profile?.streak_days || 0, "Дней подряд"],
-            ["Новичок", "Уровень"],
-          ].map(([value, label]) => (
-            <div key={String(label)} className="p-4 bg-atlas-card border border-atlas-border rounded-xl text-center">
-              <div className="text-xl font-bold">{value}</div>
-              <div className="text-xs text-atlas-muted mt-1">{label}</div>
-            </div>
-          ))}
+          <div className="p-4 bg-atlas-card border border-atlas-border rounded-xl text-center">
+            <div className="text-xl font-bold">{profile?.total_xp || 0}</div>
+            <div className="text-xs text-atlas-muted mt-1">XP</div>
+          </div>
+          <div className="p-4 bg-atlas-card border border-atlas-border rounded-xl text-center">
+            <div className="text-xl font-bold">{profile?.streak_days || 0}</div>
+            <div className="text-xs text-atlas-muted mt-1">Дней подряд</div>
+          </div>
+          <div className="p-4 bg-atlas-card border border-atlas-border rounded-xl text-center">
+            <div className="text-xl font-bold">{level.title}</div>
+            <div className="text-xs text-atlas-muted mt-1">Уровень {level.level}</div>
+          </div>
         </div>
 
-        <h2 className="text-xl font-semibold mb-4">Продолжить обучение</h2>
+        {/* XP Progress bar */}
+        {nextLevel && (
+          <div className="mb-10">
+            <div className="flex justify-between text-xs text-atlas-muted mb-1">
+              <span>{level.title}</span>
+              <span>{nextLevel.title} — {nextLevel.xp} XP</span>
+            </div>
+            <div className="w-full h-2 bg-atlas-border rounded-full overflow-hidden">
+              <div
+                className="h-full bg-atlas-warm rounded-full transition-all"
+                style={{
+                  width: `${Math.min(100, ((profile?.total_xp || 0) - level.xp) / (nextLevel.xp - level.xp) * 100)}%`,
+                }}
+              />
+            </div>
+          </div>
+        )}
+
+        <h2 className="text-xl font-semibold mb-4">Курсы</h2>
         <div className="space-y-3">
           {courses?.map((course) => (
             <Link
               key={course.id}
               href={`/courses/${course.slug}`}
-              className="block p-4 bg-atlas-card border border-atlas-border rounded-xl hover:border-atlas-muted transition"
+              className="flex items-center justify-between p-4 bg-atlas-card border border-atlas-border rounded-xl hover:border-atlas-muted transition"
             >
-              <span className="font-medium">{course.title}</span>
-              <span className="text-atlas-muted text-sm ml-2">→</span>
+              <div>
+                <span className="font-medium">{course.title}</span>
+                {course.is_premium && (
+                  <span className="ml-2 text-xs px-2 py-0.5 bg-atlas-warm/20 text-atlas-warm rounded-md">
+                    Premium
+                  </span>
+                )}
+              </div>
+              <span className="text-atlas-muted text-sm">→</span>
             </Link>
           ))}
         </div>

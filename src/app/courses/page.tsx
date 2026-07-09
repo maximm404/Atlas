@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Header from "@/components/layout/Header";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 export default async function CoursesPage() {
@@ -10,16 +11,7 @@ export default async function CoursesPage() {
 
   return (
     <div className="min-h-screen">
-      {/* Nav */}
-      <nav className="flex items-center justify-between px-6 py-4 border-b border-atlas-border">
-        <Link href="/" className="text-lg font-semibold tracking-widest">ATLAS</Link>
-        <Link
-          href="/dashboard"
-          className="text-sm px-4 py-2 bg-atlas-accent text-atlas-bg rounded-lg font-medium hover:bg-atlas-warm transition"
-        >
-          Войти
-        </Link>
-      </nav>
+      <Header />
 
       <div className="max-w-3xl mx-auto px-6 py-12">
         <h1 className="text-3xl font-bold mb-2">Курсы</h1>

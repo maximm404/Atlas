@@ -1,23 +1,10 @@
 import Link from "next/link";
+import Header from "@/components/layout/Header";
 
 export default function Home() {
   return (
     <div className="min-h-screen flex flex-col">
-      {/* Nav */}
-      <nav className="flex items-center justify-between px-6 py-4 border-b border-atlas-border">
-        <span className="text-lg font-semibold tracking-widest">ATLAS</span>
-        <div className="flex gap-4 items-center">
-          <Link href="/courses" className="text-sm text-atlas-muted hover:text-atlas-accent transition">
-            Курсы
-          </Link>
-          <Link
-            href="/dashboard"
-            className="text-sm px-4 py-2 bg-atlas-accent text-atlas-bg rounded-lg font-medium hover:bg-atlas-warm transition"
-          >
-            Войти
-          </Link>
-        </div>
-      </nav>
+      <Header />
 
       {/* Hero */}
       <main className="flex-1 flex flex-col items-center justify-center text-center px-6">
