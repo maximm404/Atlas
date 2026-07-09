@@ -6,13 +6,15 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
   apiVersion: "2024-06-20",
 });
 
-// Use service role for webhook — no user context
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+function getSupabase() {
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!
+  );
+}
 
 export async function POST(req: NextRequest) {
+  const supabase = getSupabase();
   const body = await req.text();
   const sig = req.headers.get("stripe-signature")!;
 
@@ -29,7 +31,6 @@ export async function POST(req: NextRequest) {
       const userId = session.metadata?.user_id;
       if (!userId) break;
 
-      // Upsert subscription
       await supabase.from("subscriptions").upsert(
         {
           user_id: userId,
@@ -42,7 +43,6 @@ export async function POST(req: NextRequest) {
         { onConflict: "user_id" }
       );
 
-      // Mark profile as premium
       await supabase.from("profiles").update({ is_premium: true }).eq("id", userId);
       break;
     }
@@ -54,7 +54,6 @@ export async function POST(req: NextRequest) {
         .update({ status: "canceled", plan: "free" })
         .eq("stripe_sub_id", sub.id);
 
-      // Find user and remove premium
       const { data } = await supabase
         .from("subscriptions")
         .select("user_id")
